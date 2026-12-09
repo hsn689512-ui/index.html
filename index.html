@@ -1,181 +1,123 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تسجيل البرزنتيشن لمادة الميكروبيولوجي</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{--gold:#f4b63f;--ink:#eef2fb;--mute:#a9b6d3;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--err:#ff9d93;--ok:#7be0b5}
-*{box-sizing:border-box}
-html,body{margin:0}
-body{min-height:100vh;color:var(--ink);font-family:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.6;
-  background:linear-gradient(180deg,#080f22 0%,#12275a 38%,#1a3a86 62%,#0b1530 100%) fixed}
-main{max-width:640px;margin:0 auto;padding:28px 18px 56px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
-.chip{padding:5px 14px;border-radius:999px;font-size:.85rem;font-weight:700;border:1px solid var(--line);color:var(--ink)}
-.chip.gold{background:var(--gold);color:#241a00;border-color:var(--gold)}
-h1{margin:0;font-size:2.3rem;line-height:1.25;font-weight:800}
-.sub{margin:10px 0 24px;font-size:1.15rem;color:var(--gold);font-weight:600}
-.card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:18px;backdrop-filter:blur(6px)}
-.prog{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}
-.bar{height:9px;border-radius:99px;background:rgba(255,255,255,.14);margin-top:12px;overflow:hidden}
-.bar>i{display:block;height:100%;width:0;background:var(--gold);border-radius:99px;transition:width .4s}
-h2{margin:0 0 14px;font-size:1.1rem}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
-.tile{position:relative;aspect-ratio:1/1;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-weight:800;font-size:1.1rem;cursor:pointer;display:grid;place-items:center}
-.tile.sel{background:var(--gold);color:#241a00;border-color:var(--gold)}
-.tile.taken{background:rgba(123,224,181,.12);color:var(--mute);cursor:default}
-.tile .ck{position:absolute;top:2px;left:6px;font-size:.85rem;color:var(--ok)}
-.hint{color:var(--mute);font-size:.85rem;margin-top:10px}
-label{display:block;font-weight:600;margin:16px 0 6px}
-label.sm{margin:10px 0 4px;font-size:.88rem;font-weight:500;color:var(--mute)}
-input{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.06);color:var(--ink);font:inherit}
-input::placeholder{color:#7d8cb0}
-input:focus{outline:2px solid var(--gold);outline-offset:1px}
-.seg{display:flex;gap:8px}
-.seg button{flex:1;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
-.seg button.on{background:var(--gold);color:#241a00;border-color:var(--gold)}
-.names{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-.go{width:100%;margin-top:22px;padding:14px;border:0;border-radius:14px;background:var(--gold);color:#241a00;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer}
-.go:disabled{opacity:.55;cursor:default}
-.msg{margin-top:14px;min-height:1.3em;font-weight:600}.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
-</style>
-</head>
-<body>
-<main>
-  <div class="chips"><span class="chip gold">ميكروبيولوجي</span><span class="chip">برزنتيشن</span><span class="chip" id="chipN">25 جروب</span></div>
-  <h1>تسجيل البرزنتيشن<br>لمادة الميكروبيولوجي</h1>
-  <p class="sub">واحد بس من كل جروب يسجل. رقمك هو ترتيبكم في الشرح.</p>
+var TOTAL = 25;     // عدد الجروبات
+var BLOCK = 4;      // كل جروب ليه 4 صفوف ثابتة في الشيت
+var SHEET_ID = '1NRvJVrGMCDI0oLbF9Q02lQu7zizNgjkda_hlP4GoMUw'; // ID بتاع الجدول
 
-  <section class="card">
-    <div class="prog"><span id="progT">اتسجل 0 من 25 جروب</span><span id="progP">0%</span></div>
-    <div class="bar"><i id="progB"></i></div>
-  </section>
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 
-  <section class="card">
-    <h2>اختار رقم الجروب (ترتيب الشرح)</h2>
-    <div class="grid" id="grid"></div>
-    <div class="hint">الأرقام اللي عليها ✓ اتسجلت خلاص.</div>
-
-    <label>عدد أفراد الجروب</label>
-    <div class="seg" id="seg">
-      <button type="button" data-n="2">2</button>
-      <button type="button" data-n="3">3</button>
-      <button type="button" data-n="4" class="on">4</button>
-    </div>
-
-    <div class="names" id="names"></div>
-
-    <label for="topic">موضوع البرزنتيشن</label>
-    <input id="topic" maxlength="120" placeholder="اكتب الموضوع">
-
-    <button class="go" id="go" type="button">سجّل الجروب</button>
-    <div class="msg" id="msg" role="status"></div>
-  </section>
-</main>
-
-<script>
-var API = 'https://script.google.com/macros/s/AKfycbyMS6s4x1pAcb6rWQ-73QSYVshlckHdv_9YaEaF160h7hpEZtd7x6r9YQespleo3xos/exec';
-var TOTAL = 25, taken = {}, selected = 0, size = 4, busy = false;
-var ORD = ["الأول", "الثاني", "الثالث", "الرابع"];
-function $(id){ return document.getElementById(id); }
-function say(t, c){ $("msg").textContent = t || ""; $("msg").className = "msg" + (c ? " " + c : ""); }
-
-function buildNames(){
-  var box = $("names");
-  var old = [].map.call(box.querySelectorAll("input"), function(i){ return i.value; });
-  box.textContent = "";
-  for (var i = 0; i < size; i++){
-    var w = document.createElement("div");
-    var l = document.createElement("label"); l.className = "sm"; l.textContent = "اسم الطالب " + ORD[i];
-    var inp = document.createElement("input"); inp.maxLength = 40; inp.placeholder = "الاسم"; inp.value = old[i] || "";
-    w.appendChild(l); w.appendChild(inp); box.appendChild(w);
+function doGet(e) {
+  try {
+    if (e && e.parameter && e.parameter.action === 'state') return json_(getState());
+    return ContentService.createTextOutput('API شغال');
+  } catch (err) {
+    return json_({ ok: false, error: 'خطأ في السيرفر: ' + err.message });
   }
 }
 
-function renderGrid(){
-  var g = $("grid"); g.textContent = "";
-  if (selected && taken[selected]) selected = 0;
-  var count = 0;
-  for (var n = 1; n <= TOTAL; n++){
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "tile"; b.setAttribute("data-n", n); b.textContent = n;
-    if (taken[n]){
-      count++; b.classList.add("taken"); b.disabled = true;
-      var c = document.createElement("span"); c.className = "ck"; c.textContent = "✓"; b.appendChild(c);
-    } else if (n === selected) b.classList.add("sel");
-    g.appendChild(b);
+function doPost(e) {
+  try {
+    var d = JSON.parse(e.postData.contents);
+    return json_(register(d));
+  } catch (err) {
+    return json_({ ok: false, error: 'خطأ في السيرفر: ' + err.message });
   }
-  var p = Math.round(count / TOTAL * 100);
-  $("progT").textContent = "اتسجل " + count + " من " + TOTAL + " جروب";
-  $("progP").textContent = p + "%";
-  $("progB").style.width = p + "%";
 }
 
-function applyState(s){
-  taken = {};
-  (s && s.taken || []).forEach(function(n){ taken[n] = 1; });
-  renderGrid();
+// الشكل: A = أسامي الطلبة | B = رقم الجروب (مدموج 4 صفوف) | C = الموضوع (مدموج 4 صفوف)
+function sheet_() {
+  var sh = SpreadsheetApp.openById(SHEET_ID).getSheets()[0];
+  if (sh.getRange(1, 1).getValue() === '') {
+    sh.setRightToLeft(true);
+    sh.getRange(1, 1, 1, 3).setValues([['اسم الطالب', 'رقم الجروب', 'الموضوع']])
+      .setFontWeight('bold').setBackground('#d9e2f3').setHorizontalAlignment('center');
+    sh.setFrozenRows(1);
+    sh.setColumnWidth(1, 220); sh.setColumnWidth(2, 90); sh.setColumnWidth(3, 280);
+    for (var n = 1; n <= TOTAL; n++) {
+      var r = rowOf_(n);
+      sh.getRange(r, 2, BLOCK, 1).merge().setValue(n);
+      sh.getRange(r, 3, BLOCK, 1).merge();
+      sh.getRange(r, 1, BLOCK, 1).setBorder(true, true, true, true, false, true, '#999999', SpreadsheetApp.BorderStyle.SOLID);
+      sh.getRange(r, 2, BLOCK, 2).setVerticalAlignment('middle').setHorizontalAlignment('center').setWrap(true);
+      sh.getRange(r, 2, BLOCK, 1).setFontWeight('bold').setFontSize(14);
+      sh.getRange(r, 1, BLOCK, 3).setBorder(true, true, true, true, false, false, '#000000', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+    }
+  }
+  return sh;
 }
 
-$("grid").addEventListener("click", function(e){
-  var b = e.target.closest("button.tile"); if (!b || b.disabled) return;
-  selected = parseInt(b.getAttribute("data-n"), 10); renderGrid();
-});
-$("seg").addEventListener("click", function(e){
-  var b = e.target.closest("button"); if (!b) return;
-  size = parseInt(b.getAttribute("data-n"), 10);
-  [].forEach.call($("seg").children, function(x){ x.classList.toggle("on", x === b); });
-  buildNames();
-});
+function rowOf_(n) { return 2 + (n - 1) * BLOCK; }
 
-$("go").addEventListener("click", function(){
-  if (busy) return;
-  say("");
-  if (!selected){ say("اختار رقم الجروب الأول.", "err"); return; }
-  var names = [].map.call($("names").querySelectorAll("input"), function(i){ return i.value.replace(/\s+/g, " ").trim(); });
-  if (names.some(function(x){ return !x; })){ say("اكتب أسامي كل أفراد الجروب.", "err"); return; }
-  var topic = $("topic").value.replace(/\s+/g, " ").trim();
-  if (!topic){ say("اكتب موضوع البرزنتيشن.", "err"); return; }
-  busy = true; $("go").disabled = true; say("بسجّل...");
-  var num = selected;
-  fetch(API, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ n: num, names: names, topic: topic })
-  })
-  .then(function(r){
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return r.json();
-  })
-  .then(function(r){
-    busy = false; $("go").disabled = false;
-    if (r.state) applyState(r.state);
-    if (r.ok){
-      say("اتسجل جروب " + num + " بنجاح ✅", "ok");
-      $("topic").value = ""; $("names").querySelectorAll("input").forEach(function(i){ i.value = ""; });
-      selected = 0; renderGrid();
-    } else say(r.error || "حصلت مشكلة، جرب تاني.", "err");
-  })
-  .catch(function(){
-    busy = false; $("go").disabled = false; say("حصلت مشكلة في الاتصال، جرب تاني.", "err");
-  });
-});
-
-function refresh(){
-  fetch(API + "?action=state")
-    .then(function(r){
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    })
-    .then(applyState)
-    .catch(function(){});
+function norm_(s) {
+  return String(s)
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-buildNames(); renderGrid();
-refresh(); setInterval(refresh, 20000);
-</script>
-</body>
-</html>
+function safe_(s) {
+  s = String(s).replace(/\s+/g, ' ').trim();
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+
+function read_() {
+  var sh = sheet_();
+  return sh.getRange(2, 1, TOTAL * BLOCK, 3).getValues();
+}
+
+function takenList_(vals) {
+  var t = [];
+  for (var n = 1; n <= TOTAL; n++) {
+    if (String(vals[(n - 1) * BLOCK][2]).trim() !== '') t.push(n);
+  }
+  return t;
+}
+
+function getState() {
+  return { taken: takenList_(read_()) };
+}
+
+function register(d) {
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); }
+  catch (e) { return { ok: false, error: 'السيرفر مشغول، جرب تاني بعد ثواني.' }; }
+  try {
+    var n = Number(d.n);
+    if (!(n >= 1 && n <= TOTAL) || n % 1 !== 0) return { ok: false, error: 'رقم الجروب غلط.' };
+    var names = (d.names || []).map(function (x) { return String(x).replace(/\s+/g, ' ').trim(); });
+    if (names.length < 2 || names.length > BLOCK) return { ok: false, error: 'عدد الأفراد لازم يكون من 2 لـ 4.' };
+    if (names.some(function (x) { return !x || x.length > 40; })) return { ok: false, error: 'اكتب أسامي كل أفراد الجروب.' };
+    var topic = String(d.topic || '').replace(/\s+/g, ' ').trim();
+    if (!topic || topic.length > 120) return { ok: false, error: 'اكتب موضوع البرزنتيشن.' };
+
+    var seen = {};
+    for (var i = 0; i < names.length; i++) {
+      var k = norm_(names[i]);
+      if (seen[k]) return { ok: false, error: 'الاسم "' + names[i] + '" مكرر في نفس الجروب.' };
+      seen[k] = 1;
+    }
+
+    var vals = read_();
+    if (String(vals[(n - 1) * BLOCK][2]).trim() !== '')
+      return { ok: false, error: 'جروب ' + n + ' اتسجل قبل كده، اختار رقم تاني.', state: { taken: takenList_(vals) } };
+
+    for (var g = 1; g <= TOTAL; g++) {
+      for (var j = 0; j < BLOCK; j++) {
+        var other = vals[(g - 1) * BLOCK + j][0];
+        if (other && seen[norm_(other)])
+          return { ok: false, error: '"' + other + '" متسجل بالفعل في جروب ' + g + '.' };
+      }
+    }
+
+    var sh = sheet_();
+    var r = rowOf_(n);
+    var col = [];
+    for (var m = 0; m < BLOCK; m++) col.push([names[m] ? safe_(names[m]) : '']);
+    sh.getRange(r, 1, BLOCK, 1).setValues(col);
+    sh.getRange(r, 3).setValue(safe_(topic));
+    return { ok: true, state: getState() };
+  } finally {
+    lock.releaseLock();
+  }
+}
